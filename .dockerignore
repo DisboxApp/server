@@ -1,6 +1,13 @@
 /.git
 /node_modules
+/test
 .dockerignore
 .env
+.gitignore
 Dockerfile
+eslint.config.js
 fly.toml
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
