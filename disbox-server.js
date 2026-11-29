@@ -1,57 +1,52 @@
-const express = require('express');
-var cors = require('cors')
-var bodyParser = require('body-parser')
+'use strict';
 
+const http = require('node:http');
+const { loadConfig } = require('./disbox-config');
+const { FileStore } = require('./disbox-file');
+const { createApp } = require('./disbox-app');
 
-const disboxFile = require('./disbox-file');
+// Time allowed for in-flight requests to finish when the platform stops the machine.
+const SHUTDOWN_TIMEOUT_MS = 10 * 1000;
 
-const app = express();
-const port = 8080;
+async function main() {
+    const config = loadConfig();
+    const store = await FileStore.open(config.dbUrl);
+    const server = http.createServer(createApp({ store, config }));
 
-app.use(cors())
-app.use(bodyParser.json())
+    await new Promise((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(config.port, resolve);
+    });
+    console.log(`Disbox server listening on port ${server.address().port}`);
 
-app.get('/files/get/:userId', (req, res) => {
-  disboxFile.getFileTree(req.params.userId, (err, data) => {
-    if (err) {
-      return res.status(500).send(err);
-    }
-    res.send(data);
-  });
-})
+    let shuttingDown = false;
+    const shutdown = (signal) => {
+        if (shuttingDown) {
+            return;
+        }
+        shuttingDown = true;
+        console.log(`${signal} received, closing the server`);
+        setTimeout(() => {
+            console.error('Shutdown timed out, exiting');
+            process.exit(1);
+        }, SHUTDOWN_TIMEOUT_MS).unref();
 
+        server.close(async (serverError) => {
+            try {
+                await store.close();
+            } catch (databaseError) {
+                console.error('Could not close the database:', databaseError);
+                process.exitCode = 1;
+            }
+            process.exit(serverError ? 1 : process.exitCode ?? 0);
+        });
+        server.closeIdleConnections();
+    };
+    process.once('SIGTERM', () => shutdown('SIGTERM'));
+    process.once('SIGINT', () => shutdown('SIGINT'));
+}
 
-app.post('/files/update/:userId/:id', (req, res) => {
-  disboxFile.updateFile(req.params.userId, req.params.id, req.body, (err) => {
-    if (err) {
-      return res.status(500).send(err);
-    }
-    res.send(req.params.id);
-  });
+main().catch((err) => {
+    console.error('Failed to start the Disbox server:', err);
+    process.exit(1);
 });
-
-app.post('/files/create/:userId', (req, res) => {
-  disboxFile.createFile(req.params.userId, req.body, (err, data) => {
-    if (err) {
-      return res.status(500).send(err);
-    } else {
-      console.log(data);
-      res.send(data.toString());
-    }
-  });
-});
-
-// TODO: Delete directory?
-app.delete('/files/delete/:userId/:id', (req, res) => {
-  disboxFile.deleteFile(req.params.userId, req.params.id, (err) => {
-    if (err) {
-      return res.status(500).send(err);
-    }
-    res.send(req.params.id);
-  });
-});
-
-
-app.listen(process.env.PORT, () => {
-  console.log(`Example app listening on port ${process.env.PORT}`)
-})

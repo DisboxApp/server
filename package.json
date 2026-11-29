@@ -1,17 +1,26 @@
 {
-  "dependencies": {
-    "body-parser": "^1.19.1",
-    "cors": "^2.8.5",
-    "discord.js": "^12.5.1",
-    "express": "^4.17.2",
-    "leveldown": "^6.1.0",
-    "levelup": "^5.1.1",
-    "sqlite3": "^5.0.2"
+  "name": "disbox-server",
+  "private": true,
+  "description": "The Disbox server: stores the file index of Disbox users.",
+  "engines": {
+    "node": ">=22"
   },
   "scripts": {
-    "start": "node disbox-server.js"
+    "start": "node disbox-server.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "sqlite3": "^6.0.1"
   },
   "devDependencies": {
-    "@flydotio/dockerfile": "^0.5.2"
+    "@eslint/js": "^10.0.1",
+    "@flydotio/dockerfile": "^0.7.15",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0"
   }
 }

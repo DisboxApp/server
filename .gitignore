@@ -1,0 +1,7 @@
+node_modules/
+
+# Local SQLite databases (the default DB_URL is ./disbox.db)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
